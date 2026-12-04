@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Flight — 專注航班 | 真實全球飛航專注儀表板</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Top Aviation Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHome" role="button" tabindex="0" aria-label="回到航班規劃">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">FOCUS FLIGHT</span>
+          <span class="brand-sub">專注航班 · FLIGHT DISPATCH</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="主要功能選單">
+        <button class="nav-tab active" data-view="dispatch" id="tabDispatch">
+          <span class="nav-dot"></span>航班規劃
+        </button>
+        <button class="nav-tab" data-view="inflight" id="tabInflight" disabled>
+          <span class="nav-dot pulse-dot"></span>飛行座艙
+          <span class="nav-badge mono" id="navInflightTimer" hidden>00:00:00</span>
+        </button>
+        <button class="nav-tab" data-view="logbook" id="tabLogbook">
+          <span class="nav-dot"></span>飛行日誌
+          <span class="nav-count mono" id="navLogCount">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-meta">
+        <div class="zulu-clock" title="世界協調時間 (Aviation Zulu Time)">
+          <span class="zulu-label">UTC</span>
+          <span class="mono" id="zuluClock">--:--:--Z</span>
+        </div>
+        <div class="db-pill mono" id="dbStatsPill" title="離線載入的全球真實航空資料庫">
+          -- APTS · -- AIRLINES
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-shell">
+    <!-- ===================================================================
+         VIEW 1: FLIGHT DISPATCH (航班規劃)
+         =================================================================== -->
+    <section class="view active" id="viewDispatch" aria-label="航班規劃">
+      <div class="dispatch-grid">
+        <!-- Left Panel: Route, Airline, Aircraft & Goal Controls -->
+        <div class="dispatch-controls">
+          <!-- Card 1: Route Selector -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="kicker">STEP 01 · ROUTE SELECTION</span>
+                <h2>選擇出發與目的地機場</h2>
+              </div>
+              <span class="panel-hint mono" id="routeBadgeTag">5,470 GLOBAL IATA</span>
+            </div>
+
+            <div class="route-inputs">
+              <!-- Origin Combobox -->
+              <div class="airport-field" id="originField">
+                <label class="field-label" for="originInput">
+                  <span>出發機場 · FROM</span>
+                  <span class="mono field-code" id="originCodeBadge">TPE</span>
+                </label>
+                <div class="combobox-wrap">
+                  <input
+                    type="text"
+                    id="originInput"
+                    class="airport-input"
+                    placeholder="搜尋 IATA、城市、機場或國家（如 TPE / 台北 / Tokyo）"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                  <button type="button" class="input-clear" id="clearOriginBtn" aria-label="清除出發機場">×</button>
+                </div>
+                <div class="selected-airport-sub" id="originSubInfo">Taiwan Taoyuan Intl · Taipei, Taiwan (UTC+8)</div>
+                <ul class="airport-dropdown" id="originDropdown" role="listbox" hidden></ul>
+              </div>
+
+              <!-- Swap Button -->
+              <button type="button" class="swap-btn" id="swapAirportsBtn" title="交換出發與目的地" aria-label="交換出發與目的地">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 16V4m0 0L3 8m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4"/>
+                </svg>
+              </button>
+
+              <!-- Destination Combobox -->
+              <div class="airport-field" id="destField">
+                <label class="field-label" for="destInput">
+                  <span>抵達機場 · TO</span>
+                  <span class="mono field-code" id="destCodeBadge">NRT</span>
+                </label>
+                <div class="combobox-wrap">
+                  <input
+                    type="text"
+                    id="destInput"
+                    class="airport-input"
+                    placeholder="搜尋 IATA、城市、機場或國家（如 HND / 札幌 / London）"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                  <button type="button" class="input-clear" id="clearDestBtn" aria-label="清除目的地機場">×</button>
+                </div>
+                <div class="selected-airport-sub" id="destSubInfo">Narita Intl · Tokyo, Japan (UTC+9)</div>
+                <ul class="airport-dropdown" id="destDropdown" role="listbox" hidden></ul>
+              </div>
+            </div>
+
+            <!-- Quick Preset Routes -->
+            <div class="preset-row">
+              <span class="preset-label">精選航線：</span>
+              <div class="preset-chips" id="presetChips">
+                <button type="button" class="chip" data-from="TPE" data-to="NRT">台北 TPE → 東京 NRT</button>
+                <button type="button" class="chip" data-from="HND" data-to="CTS">羽田 HND → 新千歲 CTS</button>
+                <button type="button" class="chip" data-from="TSA" data-to="KNH">松山 TSA → 金門 KNH</button>
+                <button type="button" class="chip" data-from="TPE" data-to="LAX">台北 TPE → 洛杉磯 LAX</button>
+                <button type="button" class="chip" data-from="JFK" data-to="LHR">紐約 JFK → 倫敦 LHR</button>
+                <button type="button" class="chip" data-from="SIN" data-to="SYD">新加坡 SIN → 雪梨 SYD</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: Airline & Flight Number -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="kicker">STEP 02 · CARRIER &amp; FLIGHT NO.</span>
+                <h2>執飛航空與班號</h2>
+              </div>
+              <span class="match-pill" id="airlineMatchPill">真實直飛航線</span>
+            </div>
+
+            <div class="airline-grid" id="airlineGrid" role="radiogroup" aria-label="航空公司列表"></div>
+
+            <div class="flight-meta-bar">
+              <div class="flight-number-box">
+                <span class="meta-label">航班編號</span>
+                <div class="fn-display">
+                  <span class="mono fn-value" id="selectedFlightNumber">BR 198</span>
+                  <button type="button" class="btn-ghost-sm" id="cycleFlightNoBtn" title="切換該航線其他真實班號">
+                    ↻ 換班次
+                  </button>
+                </div>
+              </div>
+              <div class="seat-box">
+                <span class="meta-label">座位選擇</span>
+                <div class="seat-pills" id="seatSelector">
+                  <button type="button" class="seat-pill active" data-seat="12A">12A 靠窗</button>
+                  <button type="button" class="seat-pill" data-seat="04K">04K 商務</button>
+                  <button type="button" class="seat-pill" data-seat="24C">24C 走道</button>
+                  <button type="button" class="seat-pill" data-seat="31F">31F 翼後</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Aircraft & Focus Objective -->
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="kicker">STEP 03 · AIRCRAFT &amp; MISSION</span>
+                <h2>機型配置與專注目標</h2>
+              </div>
+              <span class="panel-hint mono" id="aircraftAutoTag">AUTO MATCHED</span>
+            </div>
+
+            <div class="aircraft-row">
+              <div class="select-group">
+                <label class="field-label" for="aircraftSelect">執飛機型（可自由切換並重算飛時）</label>
+                <select id="aircraftSelect" class="aviation-select"></select>
+              </div>
+              <div class="aircraft-specs-grid" id="aircraftSpecsGrid"></div>
+              <div class="range-warning" id="rangeWarning" hidden>
+                ⚠ 所選機型最大航程短於此航段距離，已啟用模擬轉場／中停推估飛時。
+              </div>
+            </div>
+
+            <div class="goal-row">
+              <label class="field-label" for="focusGoalInput">本次航程專注任務（選填，將印製於登機證與飛行日誌）</label>
+              <input
+                type="text"
+                id="focusGoalInput"
+                class="goal-input"
+                maxlength="80"
+                placeholder="例如：完成系統架構圖、閱讀論文 20 頁、專心寫程式..."
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: Live Radar Preview + Real Flight Duration Breakdown -->
+        <div class="dispatch-preview">
+          <!-- Interactive Route Map Preview -->
+          <div class="panel map-preview-panel">
+            <div class="map-header-overlay">
+              <div class="route-title-pill mono">
+                <span id="previewFromCode" class="accent-green">TPE</span>
+                <span class="arrow">⟶</span>
+                <span id="previewToCode" class="accent-amber">NRT</span>
+              </div>
+              <div class="route-metrics-pills mono">
+                <span id="previewDistKm">2,178 km</span>
+                <span class="sep">·</span>
+                <span id="previewDistNm">1,176 nm</span>
+                <span class="sep">·</span>
+                <span id="previewHeading">HDG 054°</span>
+              </div>
+            </div>
+
+            <div class="map-canvas-container preview-map-box">
+              <canvas id="previewMapCanvas" aria-label="航線大圓路徑預覽地圖"></canvas>
+              <div class="map-controls">
+                <button type="button" class="map-ctrl-btn" id="previewZoomIn" title="放大">+</button>
+                <button type="button" class="map-ctrl-btn" id="previewZoomOut" title="縮小">−</button>
+                <button type="button" class="map-ctrl-btn" id="previewFit" title="符合航線">◎</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Real Flight Time Breakdown -->
+          <div class="panel duration-panel">
+            <div class="duration-hero">
+              <div>
+                <span class="kicker">REAL BLOCK TIME · 真實飛航專注時長</span>
+                <div class="duration-big mono" id="totalDurationDisplay">3h 12m</div>
+                <div class="duration-sub" id="totalDurationSub">總計 192 分鐘（依大圓距離、巡航速與真實滑行起降計算）</div>
+              </div>
+              <div class="local-times-box mono">
+                <div class="time-endpoint">
+                  <span class="ep-label">DEP <span id="depTimeIata">TPE</span></span>
+                  <span class="ep-val" id="depLocalTime">--:--</span>
+                  <span class="ep-tz" id="depTzText">UTC+8</span>
+                </div>
+                <div class="time-arrow">→</div>
+                <div class="time-endpoint">
+                  <span class="ep-label">ETA <span id="arrTimeIata">NRT</span></span>
+                  <span class="ep-val" id="arrLocalTime">--:--</span>
+                  <span class="ep-tz" id="arrTzText">UTC+9</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Proportional Stacked Phase Bar -->
+            <div class="phase-bar-visual" id="phaseBarVisual" aria-label="各階段時間比例條"></div>
+
+            <!-- Detailed Phase Breakdown Grid -->
+            <div class="phase-breakdown-grid" id="phaseBreakdownGrid"></div>
+
+            <!-- Primary CTA -->
+            <div class="dispatch-cta-wrap">
+              <button type="button" class="btn-primary-lg" id="generatePassBtn">
+                <span>生成登機證 · Generate Boarding Pass</span>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                  <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 2: IN-FLIGHT COCKPIT (飛行座艙)
+         =================================================================== -->
+    <section class="view" id="viewInflight" aria-label="飛行座艙">
+      <div class="inflight-layout">
+        <!-- Interactive Live Flight Map -->
+        <div class="panel inflight-map-panel">
+          <div class="inflight-top-strip">
+            <div class="inflight-flight-id">
+              <span class="carrier-dot" id="ifCarrierDot"></span>
+              <span class="mono if-fn" id="ifFlightNumber">BR 198</span>
+              <span class="if-airline" id="ifAirlineName">EVA Air · 長榮航空</span>
+              <span class="if-aircraft mono" id="ifAircraftBadge">A321neo</span>
+            </div>
+            <div class="if-phase-badge" id="ifPhaseBadge">
+              <span class="status-dot"></span>
+              <span id="ifPhaseEn" class="mono">CRUISE</span>
+              <span class="sep">·</span>
+              <span id="ifPhaseZh">高空巡航</span>
+            </div>
+          </div>
+
+          <div class="map-canvas-container inflight-map-box">
+            <canvas id="inflightMapCanvas" aria-label="即時飛行雷達地圖"></canvas>
+            <div class="map-hud-coords mono" id="ifCoordsHud">LAT 25.08°N · LON 121.23°E</div>
+            <div class="map-controls">
+              <button type="button" class="map-ctrl-btn" id="ifZoomIn" title="放大">+</button>
+              <button type="button" class="map-ctrl-btn" id="ifZoomOut" title="縮小">−</button>
+              <button type="button" class="map-ctrl-btn" id="ifFitRoute" title="檢視完整航線">◎</button>
+              <button type="button" class="map-ctrl-btn follow-btn" id="ifFollowPlane" title="跟隨飛機位置">✈</button>
+            </div>
+          </div>
+
+          <!-- 7-Stage Flight Phase Stepper -->
+          <div class="phase-stepper" id="ifPhaseStepper"></div>
+        </div>
+
+        <!-- Flight Instruments, Countdown & Controls -->
+        <div class="inflight-hud-col">
+          <!-- Primary Countdown & Route Progress -->
+          <div class="panel hud-timer-panel">
+            <div class="hud-route-header">
+              <div class="hud-airport">
+                <span class="mono hud-iata" id="ifOriginIata">TPE</span>
+                <span class="hud-city" id="ifOriginCity">Taipei</span>
+              </div>
+              <div class="hud-route-center">
+                <span class="mono hud-pct" id="ifProgressPct">0.0%</span>
+                <div class="hud-progress-track">
+                  <div class="hud-progress-fill" id="ifProgressFill"></div>
+                </div>
+                <span class="hud-dist-line mono" id="ifDistSummary">0 / 2,178 km</span>
+              </div>
+              <div class="hud-airport right">
+                <span class="mono hud-iata" id="ifDestIata">NRT</span>
+                <span class="hud-city" id="ifDestCity">Tokyo</span>
+              </div>
+            </div>
+
+            <div class="countdown-block">
+              <span class="kicker">REMAINING FLIGHT TIME · 剩餘專注飛時</span>
+              <div class="countdown-digits mono" id="ifCountdown">03:12:00</div>
+              <div class="countdown-meta mono">
+                <span>已飛航 <strong id="ifElapsed">00:00:00</strong></span>
+                <span class="sep">·</span>
+                <span>預計抵達 <strong id="ifEtaLocal">--:--</strong></span>
+              </div>
+            </div>
+
+            <!-- Focus Goal Banner -->
+            <div class="inflight-goal-box" id="ifGoalBox" hidden>
+              <label class="goal-check-label">
+                <input type="checkbox" id="ifGoalCheck" />
+                <span class="goal-tag">專注目標</span>
+                <span class="goal-text" id="ifGoalText"></span>
+              </label>
+            </div>
+
+            <!-- Cockpit Telemetry Gauges -->
+            <div class="telemetry-grid">
+              <div class="gauge">
+                <span class="gauge-label">ALTITUDE 高度</span>
+                <span class="gauge-val mono" id="ifAltitude">0 ft</span>
+                <span class="gauge-sub mono" id="ifFlightLevel">GND</span>
+              </div>
+              <div class="gauge">
+                <span class="gauge-label">GROUND SPEED 地速</span>
+                <span class="gauge-val mono" id="ifSpeedKmh">0 km/h</span>
+                <span class="gauge-sub mono" id="ifSpeedKts">0 kts</span>
+              </div>
+              <div class="gauge">
+                <span class="gauge-label">HEADING 航向</span>
+                <span class="gauge-val mono" id="ifHeading">054°</span>
+                <span class="gauge-sub mono" id="ifHeadingDir">NE</span>
+              </div>
+              <div class="gauge">
+                <span class="gauge-label">REMAINING 剩餘距離</span>
+                <span class="gauge-val mono" id="ifDistRemKm">2,178 km</span>
+                <span class="gauge-sub mono" id="ifDistRemNm">1,176 nm</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Captain / Cabin Announcement Log -->
+          <div class="panel announcement-panel">
+            <div class="announcement-head">
+              <span class="kicker">FLIGHT DECK LOG · 機長廣播與航行紀錄</span>
+              <span class="mono live-tag" id="ifSpeedActiveBadge">1x REAL-TIME</span>
+            </div>
+            <div class="announcement-feed" id="ifAnnouncementFeed"></div>
+          </div>
+
+          <!-- Audio + Speed + Flight Controls -->
+          <div class="panel controls-panel">
+            <!-- Cabin White Noise Audio Controls -->
+            <div class="control-block">
+              <div class="control-row">
+                <div>
+                  <span class="control-title">機艙白噪音 · Cabin Ambience</span>
+                  <span class="control-sub">Web Audio 合成巡航氣流與引擎低鳴</span>
+                </div>
+                <button type="button" class="toggle-btn" id="ifAudioToggle" aria-pressed="false">
+                  <span class="toggle-indicator"></span>
+                  <span id="ifAudioToggleText">已關閉</span>
+                </button>
+              </div>
+              <div class="audio-slider-row">
+                <span class="slider-icon">🔈</span>
+                <input type="range" id="ifAudioVolume" min="0" max="100" value="42" aria-label="機艙白噪音音量" />
+                <span class="mono slider-val" id="ifAudioVolText">42%</span>
+                <label class="chime-check" title="階段切換時播放柔和機艙安全帶提示音">
+                  <input type="checkbox" id="ifChimeToggle" checked />
+                  <span>提示音</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Time Speed Multiplier -->
+            <div class="control-block">
+              <div class="control-row">
+                <div>
+                  <span class="control-title">時間倍速 · Time Acceleration</span>
+                  <span class="control-sub" id="ifSpeedExplain">真實飛航時間（1 秒 = 1 秒）</span>
+                </div>
+              </div>
+              <div class="speed-pills" id="ifSpeedPills">
+                <button type="button" class="speed-pill active" data-speed="1">1x 真實</button>
+                <button type="button" class="speed-pill" data-speed="2">2x</button>
+                <button type="button" class="speed-pill" data-speed="10">10x</button>
+                <button type="button" class="speed-pill" data-speed="60">60x</button>
+                <button type="button" class="speed-pill preview-pill" data-speed="preview">測試預覽</button>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flight-action-row">
+              <button type="button" class="btn-secondary" id="ifPauseBtn">⏸ 暫停飛航</button>
+              <button type="button" class="btn-danger-ghost" id="ifAbortBtn">提前結束 / 轉降</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         VIEW 3: FLIGHT LOGBOOK (飛行日誌)
+         =================================================================== -->
+    <section class="view" id="viewLogbook" aria-label="飛行日誌">
+      <div class="logbook-header">
+        <div>
+          <span class="kicker">PERSONAL FLIGHT LOGBOOK · 個人飛航紀錄</span>
+          <h2>飛行日誌與累積里程</h2>
+        </div>
+        <div class="logbook-actions">
+          <button type="button" class="btn-secondary" id="exportLogBtn">⬇ 匯出 JSON</button>
+          <button type="button" class="btn-danger-ghost" id="clearLogBtn">清空紀錄</button>
+        </div>
+      </div>
+
+      <!-- Summary Stats Cards -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">完成航班 · FLIGHTS</span>
+          <span class="stat-val mono" id="statFlights">0</span>
+          <span class="stat-sub">累計成功抵達次數</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">飛航時數 · FLIGHT TIME</span>
+          <span class="stat-val mono" id="statHours">0h 00m</span>
+          <span class="stat-sub" id="statWallSub">實際專注耗時 0m</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">總飛行里程 · DISTANCE</span>
+          <span class="stat-val mono" id="statDistance">0 km</span>
+          <span class="stat-sub mono" id="statDistanceNm">0 nm</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">造訪機場 / 國家</span>
+          <span class="stat-val mono" id="statAirports">0 / 0</span>
+          <span class="stat-sub" id="statAirlinesSub">搭乘 0 家航空公司</span>
+        </div>
+      </div>
+
+      <!-- Logbook Route Map -->
+      <div class="panel logbook-map-panel">
+        <div class="panel-header">
+          <div>
+            <span class="kicker">PERSONAL ROUTE NETWORK</span>
+            <h3>個人飛航航線地圖</h3>
+          </div>
+          <span class="panel-hint mono" id="logMapHint">顯示所有已完飛航段</span>
+        </div>
+        <div class="map-canvas-container logbook-map-box">
+          <canvas id="logbookMapCanvas" aria-label="個人歷史航線世界地圖"></canvas>
+        </div>
+      </div>
+
+      <!-- Logbook Table / Cards -->
+      <div class="panel logbook-list-panel">
+        <div class="panel-header">
+          <div>
+            <span class="kicker">FLIGHT HISTORY</span>
+            <h3>歷史飛航紀錄</h3>
+          </div>
+          <input
+            type="text"
+            id="logSearchInput"
+            class="log-search-input"
+            placeholder="篩選機場、航空公司、班號或專注目標..."
+          />
+        </div>
+        <div id="logbookEmpty" class="empty-state">
+          <div class="empty-icon">✈</div>
+          <p>尚無飛航紀錄</p>
+          <span>規劃一趟航班並順利抵達目的地後，系統將自動寫入您的飛行日誌。</span>
+          <button type="button" class="btn-primary-sm" id="emptyGoDispatchBtn">前往規劃第一趟航班</button>
+        </div>
+        <div class="log-table-wrap" id="logTableWrap" hidden>
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>航線</th>
+                <th>航空公司 / 班號</th>
+                <th>機型 / 座位</th>
+                <th>飛航時長</th>
+                <th>里程</th>
+                <th>專注目標</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="logTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================
+       MODAL 1: BOARDING PASS (登機證確認視窗)
+       =================================================================== -->
+  <div class="modal-backdrop" id="boardingModal" hidden aria-modal="true" role="dialog" aria-labelledby="bpModalTitle">
+    <div class="modal-shell boarding-modal-shell">
+      <button type="button" class="modal-close" id="closeBoardingModal" aria-label="關閉登機證">×</button>
+
+      <div class="boarding-pass" id="boardingPassCard">
+        <!-- Main Ticket Left -->
+        <div class="bp-main">
+          <div class="bp-top-bar" id="bpLiveryBar">
+            <div class="bp-carrier">
+              <span class="bp-carrier-badge mono" id="bpCarrierCode">BR</span>
+              <div>
+                <div class="bp-carrier-name" id="bpCarrierName">EVA Air · 長榮航空</div>
+                <div class="bp-class-label">BOARDING PASS · 專注頭等艙</div>
+              </div>
+            </div>
+            <div class="bp-flight-tag mono" id="bpFlightNo">BR 198</div>
+          </div>
+
+          <div class="bp-route-hero">
+            <div class="bp-endpoint">
+              <div class="bp-iata mono" id="bpFromIata">TPE</div>
+              <div class="bp-city" id="bpFromCity">Taipei</div>
+              <div class="bp-time mono" id="bpDepTime">04:30 <span id="bpDepTz">UTC+8</span></div>
+            </div>
+            <div class="bp-plane-divider">
+              <span class="bp-dist mono" id="bpDistText">2,178 km</span>
+              <div class="bp-line">
+                <span></span>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                  <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+                </svg>
+                <span></span>
+              </div>
+              <span class="bp-dur mono" id="bpDurText">BLOCK 3h 12m</span>
+            </div>
+            <div class="bp-endpoint right">
+              <div class="bp-iata mono" id="bpToIata">NRT</div>
+              <div class="bp-city" id="bpToCity">Tokyo</div>
+              <div class="bp-time mono" id="bpArrTime">08:42 <span id="bpArrTz">UTC+9</span></div>
+            </div>
+          </div>
+
+          <div class="bp-details-grid">
+            <div>
+              <span class="bp-lbl">DATE 日期</span>
+              <span class="bp-val mono" id="bpDate">05 DEC 2026</span>
+            </div>
+            <div>
+              <span class="bp-lbl">TERMINAL / GATE</span>
+              <span class="bp-val mono" id="bpGate">T2 / B14</span>
+            </div>
+            <div>
+              <span class="bp-lbl">SEAT 座位</span>
+              <span class="bp-val mono accent-amber" id="bpSeat">12A</span>
+            </div>
+            <div>
+              <span class="bp-lbl">AIRCRAFT 機型</span>
+              <span class="bp-val mono" id="bpAircraft">A321neo</span>
+            </div>
+          </div>
+
+          <div class="bp-goal-strip" id="bpGoalStrip">
+            <span class="bp-lbl">FOCUS OBJECTIVE 專注任務</span>
+            <span class="bp-goal-val" id="bpGoalVal">專心投入本次飛航時段</span>
+          </div>
+
+          <div class="bp-phase-summary mono" id="bpPhaseSummary"></div>
+        </div>
+
+        <!-- Perforation Divider -->
+        <div class="bp-perforation" aria-hidden="true">
+          <div class="notch top"></div>
+          <div class="dash-line"></div>
+          <div class="notch bottom"></div>
+        </div>
+
+        <!-- Ticket Stub Right -->
+        <div class="bp-stub">
+          <div class="bp-stub-head mono">
+            <span>PASSENGER COPY</span>
+            <span id="bpStubFn">BR 198</span>
+          </div>
+          <div class="bp-stub-route mono">
+            <span id="bpStubFrom">TPE</span> → <span id="bpStubTo">NRT</span>
+          </div>
+          <div class="bp-stub-kv">
+            <div><span class="bp-lbl">GATE</span><strong class="mono" id="bpStubGate">B14</strong></div>
+            <div><span class="bp-lbl">SEAT</span><strong class="mono" id="bpStubSeat">12A</strong></div>
+            <div><span class="bp-lbl">BLOCK</span><strong class="mono" id="bpStubBlock">3h 12m</strong></div>
+          </div>
+          <div class="bp-barcode" id="bpBarcode" aria-hidden="true"></div>
+          <div class="bp-serial mono" id="bpSerial">FF-2026-BR198-12A</div>
+        </div>
+      </div>
+
+      <!-- Launch Options Bar -->
+      <div class="bp-launch-panel">
+        <div class="bp-launch-options">
+          <div class="bp-opt-group">
+            <span class="bp-opt-label">專注時間倍速（可於飛行中隨時切換）：</span>
+            <div class="speed-pills" id="bpSpeedPills">
+              <button type="button" class="speed-pill active" data-speed="1">1x 真實時間</button>
+              <button type="button" class="speed-pill" data-speed="2">2x</button>
+              <button type="button" class="speed-pill" data-speed="10">10x</button>
+              <button type="button" class="speed-pill" data-speed="60">60x</button>
+              <button type="button" class="speed-pill preview-pill" data-speed="preview">測試預覽 (~45秒)</button>
+            </div>
+          </div>
+          <label class="bp-audio-check">
+            <input type="checkbox" id="bpAutoAudioCheck" checked />
+            <span>登機後自動開啟柔和機艙白噪音</span>
+          </label>
+        </div>
+
+        <div class="bp-launch-actions">
+          <button type="button" class="btn-secondary" id="bpBackBtn">返回調整</button>
+          <button type="button" class="btn-primary-lg" id="bpDepartBtn">
+            ✈ 登機並開始飛航 · Board &amp; Depart
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       MODAL 2: ARRIVAL CERTIFICATE (抵達紀念與日誌寫入通知)
+       =================================================================== -->
+  <div class="modal-backdrop" id="arrivalModal" hidden aria-modal="true" role="dialog" aria-labelledby="arrivalTitle">
+    <div class="modal-shell arrival-modal-shell">
+      <div class="arrival-stamp mono">ARRIVED · LANDED</div>
+      <h2 id="arrivalTitle">歡迎抵達目的地！</h2>
+      <p class="arrival-sub" id="arrivalSubtitle">您的專注航班已安全停靠登機門並自動登錄至飛行日誌。</p>
+
+      <div class="arrival-route-box mono">
+        <span id="arrModalFrom">TPE</span>
+        <span class="arr-line">━━ ✈ ━━</span>
+        <span id="arrModalTo">NRT</span>
+      </div>
+
+      <div class="arrival-metrics" id="arrivalMetricsGrid"></div>
+
+      <div class="arrival-actions">
+        <button type="button" class="btn-secondary" id="arrViewLogBtn">查看飛行日誌</button>
+        <button type="button" class="btn-primary-sm" id="arrNewFlightBtn">規劃下一趟航班</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local Offline Aviation Data Bundles (Zero CORS / Zero Fetch Issues) -->
+  <script src="data/airports.js"></script>
+  <script src="data/airlines.js"></script>
+  <script src="data/routes.js"></script>
+  <script src="data/aircraft.js"></script>
+  <script src="data/world-map.js"></script>
+
+  <!-- Core Application Engines -->
+  <script src="js/aviation.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/logbook.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

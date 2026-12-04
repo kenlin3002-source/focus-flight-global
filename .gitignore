@@ -1,0 +1,13 @@
+# Temporary raw downloads (re-generable via scripts/fetch_data.py)
+raw_data/
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
